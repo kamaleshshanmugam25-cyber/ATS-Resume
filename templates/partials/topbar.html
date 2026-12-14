@@ -1,0 +1,73 @@
+<header class="ats-topbar">
+  <div class="d-flex align-items-center gap-3">
+    <button id="sidebarToggleBtn" class="btn btn-outline-secondary btn-sm d-lg-none" type="button" aria-label="Toggle navigation">
+      <i class="bi bi-list fs-5"></i>
+    </button>
+    <h1 class="h6 mb-0 fw-semibold text-dark">{% block page_heading %}TalentPulse ATS{% endblock %}</h1>
+  </div>
+
+  <div class="d-flex align-items-center gap-2 gap-md-3">
+    <!-- Role Switcher -->
+    <form method="post" action="{% url 'accounts:switch_role' %}" class="d-none d-md-inline-flex align-items-center bg-light border rounded-pill p-1 m-0">
+      {% csrf_token %}
+      <button type="submit" name="role" value="recruiter" class="btn btn-sm rounded-pill px-2 py-0 border-0 {% if user.is_recruiter %}btn-ats-primary text-white shadow-sm{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">
+        <i class="bi bi-building me-1"></i>Recruiter
+      </button>
+      <button type="submit" name="role" value="candidate" class="btn btn-sm rounded-pill px-2 py-0 border-0 {% if user.is_candidate %}btn-ats-primary text-white shadow-sm{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">
+        <i class="bi bi-person me-1"></i>Candidate
+      </button>
+    </form>
+
+    {% if user.is_recruiter %}
+    <a href="{% url 'jobs:create' %}" class="btn btn-sm btn-ats-primary d-none d-sm-inline-flex align-items-center gap-1">
+      <i class="bi bi-plus-lg"></i> Post Job
+    </a>
+    {% endif %}
+
+    <!-- Notification Bell Dropdown -->
+    <div class="dropdown">
+      <button class="btn btn-light btn-sm position-relative border" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+        <i class="bi bi-bell fs-6"></i>
+        {% if unread_notification_count > 0 %}
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+          {{ unread_notification_count }}
+        </span>
+        {% endif %}
+      </button>
+      <div class="dropdown-menu dropdown-menu-end shadow-sm border p-0" style="width: 320px;">
+        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+          <span class="fw-semibold small">Notifications</span>
+          {% if unread_notification_count > 0 %}
+          <form method="post" action="{% url 'notifications:mark_all_read' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none small">Mark all read</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="list-group list-group-flush" style="max-height: 280px; overflow-y: auto;">
+          {% for notif in recent_notifications %}
+          <form method="post" action="{% url 'notifications:mark_read' notif.pk %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="list-group-item list-group-item-action text-start border-0 border-bottom {% if not notif.is_read %}bg-light fw-semibold{% endif %}">
+              <div class="small text-dark">{{ notif.title }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ notif.message|truncatechars:70 }}</div>
+            </button>
+          </form>
+          {% empty %}
+          <div class="p-3 text-center text-muted small">No notifications yet.</div>
+          {% endfor %}
+        </div>
+        <div class="p-2 text-center border-top">
+          <a href="{% url 'notifications:list' %}" class="small text-decoration-none">View all notifications</a>
+        </div>
+      </div>
+    </div>
+
+    <a href="{% url 'accounts:profile' %}" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
+      <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-semibold" style="width: 32px; height: 32px; font-size: 0.8rem;">
+        {{ user.first_name|default:user.username|slice:":1"|upper }}
+      </span>
+      <span class="small fw-medium d-none d-md-inline">{{ user.full_name }}</span>
+    </a>
+  </div>
+</header>

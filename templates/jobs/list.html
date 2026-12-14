@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Jobs · TalentPulse ATS{% endblock %}
+{% block page_heading %}{% if user.is_recruiter %}Manage Jobs{% else %}Browse Open Positions{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="h5 fw-bold mb-0">{% if user.is_recruiter %}Job Postings{% else %}Open Opportunities{% endif %}</h2>
+    <div class="small text-muted">{% if user.is_recruiter %}Create, publish, and manage your recruitment pipelines.{% else %}Search and apply with your PDF or DOCX resume.{% endif %}</div>
+  </div>
+  {% if user.is_recruiter %}
+  <a href="{% url 'jobs:create' %}" class="btn btn-ats-primary btn-sm">
+    <i class="bi bi-plus-lg me-1"></i> Create Job
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filter Bar -->
+<form method="get" class="ats-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Search</label>
+      <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Title, skill, or keyword...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Location</label>
+      <input type="text" name="location" value="{{ request.GET.location }}" class="form-control form-control-sm" placeholder="Remote, NY...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Max Exp (yrs)</label>
+      <input type="number" name="experience" value="{{ request.GET.experience }}" min="0" class="form-control form-control-sm" placeholder="e.g. 5">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Type</label>
+      <select name="employment_type" class="form-select form-select-sm">
+        <option value="">All types</option>
+        {% for val, label in employment_types %}
+        <option value="{{ val }}" {% if request.GET.employment_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-ats-primary btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'jobs:list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for job in jobs %}
+  <div class="col-md-6 col-xl-4 ats-stagger-item">
+    <div class="ats-card ats-card-hover h-100 d-flex flex-column">
+      <div class="ats-card-body flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h3 class="h6 fw-bold mb-0">
+            <a href="{% url 'jobs:detail' job.pk %}" class="text-decoration-none text-dark">{{ job.title }}</a>
+          </h3>
+          {% if user.is_recruiter %}
+          <span class="badge {% if job.status == 'published' %}bg-success-subtle text-success{% elif job.status == 'draft' %}bg-secondary-subtle text-secondary{% else %}bg-danger-subtle text-danger{% endif %}">
+            {{ job.get_status_display }}
+          </span>
+          {% elif job.id in applied_job_ids %}
+          <span class="badge bg-primary-subtle text-primary">Applied</span>
+          {% endif %}
+        </div>
+        <div class="small text-muted mb-2">
+          <i class="bi bi-geo-alt me-1"></i>{{ job.location }} · {{ job.get_employment_type_display }} · {{ job.min_experience }}+ yrs
+        </div>
+        <p class="small text-muted mb-3">{{ job.description|truncatewords:22 }}</p>
+        <div class="mb-2">
+          {% for skill in job.required_skills|slice:":5" %}
+          <span class="skill-chip">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="px-3 py-2 border-top bg-light d-flex justify-content-between align-items-center" style="border-radius: 0 0 12px 12px;">
+        {% if user.is_recruiter %}
+        <span class="small text-muted">{{ job.applicant_count }} applicants{% if job.avg_score %} · Avg {{ job.avg_score|floatformat:1 }}{% endif %}</span>
+        {% else %}
+        <span class="small text-muted">{{ job.salary_range|default:"Competitive" }}</span>
+        {% endif %}
+        <a href="{% url 'jobs:detail' job.pk %}" class="btn btn-sm btn-outline-primary">View Details</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="ats-card p-5 text-center">
+      <div class="fw-semibold mb-1">No jobs found</div>
+      <div class="small text-muted mb-3">Try adjusting your search filters{% if user.is_recruiter %} or create a new job posting{% endif %}.</div>
+      {% if user.is_recruiter %}
+      <a href="{% url 'jobs:create' %}" class="btn btn-ats-primary btn-sm">Create Job</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

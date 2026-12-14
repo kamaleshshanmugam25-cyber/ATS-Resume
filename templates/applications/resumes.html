@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Resume Library · TalentPulse ATS{% endblock %}
+{% block page_heading %}Resume Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ats-card ats-stagger-item">
+      <div class="ats-card-header"><span class="fw-semibold small">Upload New Resume</span></div>
+      <div class="ats-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Resume Label</label>
+            {{ upload_form.name }}
+            {% if upload_form.name.errors %}<div class="text-danger small">{{ upload_form.name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">PDF or DOCX File (max 5 MB)</label>
+            {{ upload_form.file }}
+            {% if upload_form.file.errors %}<div class="text-danger small">{{ upload_form.file.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-check mb-3">
+            {{ upload_form.is_default }}
+            <label class="form-check-label small" for="{{ upload_form.is_default.id_for_label }}">Set as default resume</label>
+          </div>
+          <button type="submit" class="btn btn-ats-primary w-100">Upload &amp; Parse</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ats-card ats-stagger-item">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">My Saved Resumes</span>
+        <span class="badge bg-light text-dark border">{{ resumes|length }}</span>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for r in resumes %}
+        <div class="list-group-item p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+              <div class="fw-bold">
+                {{ r.name }}
+                {% if r.is_default %}<span class="badge bg-success-subtle text-success ms-1">Default</span>{% endif %}
+              </div>
+              <div class="small text-muted">
+                {{ r.file_type }} · {{ r.file_size|filesizeformat }} · Uploaded {{ r.created_at|date:"M d, Y" }} · Used in {{ r.applications.count }} application(s)
+              </div>
+              {% if r.extracted_entities.skills %}
+              <div class="mt-2">
+                {% for s in r.extracted_entities.skills|slice:":6" %}
+                <span class="skill-chip">{{ s }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-1">
+              <a href="{% url 'applications:download_candidate_resume' r.pk %}" class="btn btn-sm btn-outline-secondary">Download</a>
+              <a href="{% url 'applications:resume_assistant' %}?resume={{ r.pk }}" class="btn btn-sm btn-outline-primary">Improve</a>
+              {% if not r.is_default %}
+              <form method="post" action="{% url 'applications:set_default_resume' r.pk %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-success">Set Default</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'applications:delete_resume' r.pk %}" class="m-0" onsubmit="return confirm('Delete this resume from your library? Historical applications will keep their submitted snapshot.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+
+          <form method="post" action="{% url 'applications:rename_resume' r.pk %}" class="mt-2 d-flex gap-2" style="max-width: 340px;">
+            {% csrf_token %}
+            <input type="text" name="name" value="{{ r.name }}" class="form-control form-control-sm" required>
+            <button type="submit" class="btn btn-sm btn-light border">Rename</button>
+          </form>
+        </div>
+        {% empty %}
+        <div class="p-5 text-center text-muted small">
+          No resumes uploaded yet. Upload your PDF or DOCX resume on the left to unlock Recommendations, Resume Assistant, and Job Match Analysis.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

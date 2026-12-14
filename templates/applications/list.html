@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Applications · TalentPulse ATS{% endblock %}
+{% block page_heading %}{% if user.is_recruiter %}All Applications{% else %}My Applications{% endif %}{% endblock %}
+
+{% block content %}
+<form method="get" class="ats-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">Search</label>
+      <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Job title, candidate, or category...">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-ats-primary btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'applications:list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="ats-card">
+  <div class="table-responsive">
+    <table class="table ats-table">
+      <thead>
+        <tr>
+          {% if user.is_recruiter %}<th>Candidate</th>{% endif %}
+          <th>Job Title</th>
+          <th>ATS Score</th>
+          <th>Predicted Category</th>
+          <th>Status</th>
+          <th>Applied</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          {% if user.is_recruiter %}
+          <td class="fw-semibold">{{ app.candidate_display_name }}</td>
+          {% endif %}
+          <td><a href="{% url 'jobs:detail' app.job.pk %}" class="text-decoration-none fw-medium">{{ app.job.title }}</a></td>
+          <td>
+            <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+              {{ app.ats_score|floatformat:1 }}
+            </span>
+          </td>
+          <td class="small text-muted">{{ app.predicted_category|truncatechars:32 }}</td>
+          <td><span class="badge bg-light text-dark border">{{ app.get_status_display }}</span></td>
+          <td class="small text-muted">{{ app.applied_at|date:"M d, Y" }}</td>
+          <td class="text-end">
+            <a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-primary">Details</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-5">No applications found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Smart Candidate Ranking · TalentPulse ATS{% endblock %}
+{% block page_heading %}Smart Candidate Ranking &amp; Advanced Filters{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="h5 fw-bold mb-0">AI-Ranked Candidates ({{ total_matched }})</h2>
+    <div class="small text-muted">ORM-filtered and ranked by explainable ATS match scores.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" action="{% url 'applications:recalculate_scores' %}" class="m-0">
+      {% csrf_token %}
+      {% if request.GET.job %}<input type="hidden" name="job_id" value="{{ request.GET.job }}">{% endif %}
+      <button type="submit" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-repeat me-1"></i> Recalculate Missing Scores
+      </button>
+    </form>
+    <a href="{% url 'applications:compare' %}{% if request.GET.job %}?job={{ request.GET.job }}{% endif %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-layout-split me-1"></i> Compare Candidates
+    </a>
+    <a href="{% url 'applications:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-filetype-csv me-1"></i> Export CSV
+    </a>
+  </div>
+</div>
+
+<!-- Advanced 14-Filter Workbench -->
+<form method="get" class="ats-card p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Job Applied</label>
+      <select name="job" class="form-select form-select-sm">
+        <option value="">All jobs</option>
+        {% for j in recruiter_jobs %}
+        <option value="{{ j.id }}" {% if request.GET.job == j.id|stringformat:"s" %}selected{% endif %}>{{ j.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Search Name / Email</label>
+      <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Candidate name, email...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Skills (comma-sep)</label>
+      <input type="text" name="skill" value="{{ request.GET.skill }}" class="form-control form-control-sm" placeholder="Python, SQL">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Skill Logic</label>
+      <select name="skill_mode" class="form-select form-select-sm">
+        <option value="and" {% if request.GET.skill_mode != 'or' %}selected{% endif %}>AND (All)</option>
+        <option value="or" {% if request.GET.skill_mode == 'or' %}selected{% endif %}>OR (Any)</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-ats-primary btn-sm flex-grow-1">Apply</button>
+      <a href="{% url 'applications:ranking' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+    </div>
+  </div>
+
+  <div class="mt-2">
+    <a class="small text-decoration-none fw-semibold" data-bs-toggle="collapse" href="#advancedFiltersCollapse" role="button" aria-expanded="false">
+      <i class="bi bi-sliders me-1"></i> More Filters (Score, Experience, Education, Availability, Interview, Sorting)
+    </a>
+  </div>
+
+  <div class="collapse mt-3 {% if request.GET.min_score or request.GET.max_score or request.GET.min_exp or request.GET.education_level or request.GET.location or request.GET.status %}show{% endif %}" id="advancedFiltersCollapse">
+    <div class="row g-2">
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Min Score</label>
+        <input type="number" name="min_score" value="{{ request.GET.min_score }}" min="0" max="100" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Max Score</label>
+        <input type="number" name="max_score" value="{{ request.GET.max_score }}" min="0" max="100" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Min Exp (yrs)</label>
+        <input type="number" name="min_exp" value="{{ request.GET.min_exp }}" min="0" step="0.5" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Max Exp (yrs)</label>
+        <input type="number" name="max_exp" value="{{ request.GET.max_exp }}" min="0" step="0.5" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Education Level</label>
+        <input type="text" name="education_level" value="{{ request.GET.education_level }}" class="form-control form-control-sm" placeholder="Bachelor's, Master's">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Degree</label>
+        <input type="text" name="degree" value="{{ request.GET.degree }}" class="form-control form-control-sm" placeholder="Computer Science">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Location</label>
+        <input type="text" name="location" value="{{ request.GET.location }}" class="form-control form-control-sm" placeholder="Remote, NY...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All statuses</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Applied From</label>
+        <input type="date" name="date_from" value="{{ request.GET.date_from }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Applied To</label>
+        <input type="date" name="date_to" value="{{ request.GET.date_to }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Certification</label>
+        <input type="text" name="certification" value="{{ request.GET.certification }}" class="form-control form-control-sm" placeholder="AWS, PMP...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Availability</label>
+        <select name="availability" class="form-select form-select-sm">
+          <option value="">Any</option>
+          {% for val, label in availability_choices %}
+          <option value="{{ val }}" {% if request.GET.availability == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Interview Status</label>
+        <select name="interview_status" class="form-select form-select-sm">
+          <option value="">Any</option>
+          {% for val, label in interview_status_choices %}
+          <option value="{{ val }}" {% if request.GET.interview_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Resume Uploaded</label>
+        <select name="has_resume" class="form-select form-select-sm">
+          <option value="">Any</option>
+          <option value="yes" {% if request.GET.has_resume == 'yes' %}selected{% endif %}>Yes</option>
+          <option value="no" {% if request.GET.has_resume == 'no' %}selected{% endif %}>No</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Min Profile %</label>
+        <input type="number" name="min_completion" value="{{ request.GET.min_completion }}" min="0" max="100" class="form-control form-control-sm" placeholder="e.g. 60">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Show Top</label>
+        <select name="top" class="form-select form-select-sm">
+          <option value="all" {% if request.GET.top == 'all' or not request.GET.top %}selected{% endif %}>All</option>
+          <option value="10" {% if request.GET.top == '10' %}selected{% endif %}>Top 10</option>
+          <option value="20" {% if request.GET.top == '20' %}selected{% endif %}>Top 20</option>
+          <option value="50" {% if request.GET.top == '50' %}selected{% endif %}>Top 50</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Sort By</label>
+        <select name="sort" class="form-select form-select-sm">
+          <option value="-ats_score" {% if request.GET.sort == '-ats_score' or not request.GET.sort %}selected{% endif %}>ATS Score (High to Low)</option>
+          <option value="ats_score" {% if request.GET.sort == 'ats_score' %}selected{% endif %}>ATS Score (Low to High)</option>
+          <option value="-applied_at" {% if request.GET.sort == '-applied_at' %}selected{% endif %}>Application Date (Newest)</option>
+          <option value="applied_at" {% if request.GET.sort == 'applied_at' %}selected{% endif %}>Application Date (Oldest)</option>
+          <option value="-experience" {% if request.GET.sort == '-experience' %}selected{% endif %}>Experience (High to Low)</option>
+          <option value="experience" {% if request.GET.sort == 'experience' %}selected{% endif %}>Experience (Low to High)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if active_filters %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+  <span class="text-muted fw-semibold">Active Filters:</span>
+  {% for key, label in active_filters %}
+  <span class="badge bg-primary-subtle text-primary border">{{ label }}</span>
+  {% endfor %}
+  <a href="{% url 'applications:ranking' %}" class="text-danger text-decoration-none ms-1">Clear all</a>
+</div>
+{% endif %}
+
+<div class="ats-card">
+  <div class="table-responsive">
+    <table class="table ats-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Candidate</th>
+          <th>Job Title</th>
+          <th>Skills / Semantic / Exp / Edu</th>
+          <th>Matched Skills</th>
+          <th>ATS Score</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in ranked_applications %}
+        <tr>
+          <td class="fw-bold">
+            {% if forloop.counter <= 3 %}
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-2">#{{ forloop.counter }}</span>
+            {% else %}
+            <span class="text-muted">#{{ forloop.counter }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="fw-semibold">{{ app.candidate_display_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ app.extracted_entities.email|default:app.candidate.email }}</div>
+          </td>
+          <td class="small">{{ app.job.title }}</td>
+          <td class="small text-muted">
+            {{ app.score_breakdown.skills.score|default:0 }}% ·
+            {{ app.score_breakdown.semantic.score|default:0 }}% ·
+            {{ app.score_breakdown.experience.score|default:0 }}% ·
+            {{ app.score_breakdown.education.score|default:0 }}%
+          </td>
+          <td>
+            {% for s in app.matched_skills|slice:":3" %}
+            <span class="skill-chip skill-chip-matched">{{ s }}</span>
+            {% empty %}
+            <span class="text-muted small">-</span>
+            {% endfor %}
+          </td>
+          <td>
+            <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+              {{ app.ats_score|floatformat:1 }}
+            </span>
+          </td>
+          <td><span class="badge bg-light text-dark border">{{ app.get_status_display }}</span></td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-primary">Insights</a>
+              <a href="{% url 'applications:download_resume' app.pk %}" class="btn btn-sm btn-outline-secondary" title="Download Resume"><i class="bi bi-download"></i></a>
+              {% if app.status != 'shortlisted' %}
+              <form method="post" action="{% url 'applications:update_status' app.pk %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="shortlisted">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-success">Shortlist</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-5">No matching candidates found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ request.GET.urlencode }}">Previous</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ request.GET.urlencode }}">Next</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

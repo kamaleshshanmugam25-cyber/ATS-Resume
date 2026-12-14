@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Recruiter Dashboard · TalentPulse ATS{% endblock %}
+{% block page_heading %}Recruiter Analytics Dashboard{% endblock %}
+
+{% block content %}
+<!-- Quick Actions -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Recruitment Overview</h2>
+    <div class="small text-muted">Real-time hiring metrics, pipeline health, and AI match analytics.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'jobs:create' %}" class="btn btn-ats-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Create Job
+    </a>
+    <a href="{% url 'applications:bulk_upload' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-cloud-arrow-up me-1"></i> Bulk Upload Resumes
+    </a>
+    <a href="{% url 'applications:ranking' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-bar-chart-line me-1"></i> Candidate Ranking
+    </a>
+    <a href="{% url 'applications:pipeline' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-kanban me-1"></i> Pipeline Board
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Active Jobs</div>
+        <span class="ats-kpi-icon"><i class="bi bi-briefcase"></i></span>
+      </div>
+      <div class="ats-kpi-value" data-countup="{{ total_active_jobs }}">{{ total_active_jobs }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Applications</div>
+        <span class="ats-kpi-icon"><i class="bi bi-file-earmark-person"></i></span>
+      </div>
+      <div class="ats-kpi-value" data-countup="{{ total_applications }}">{{ total_applications }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Candidates</div>
+        <span class="ats-kpi-icon"><i class="bi bi-people"></i></span>
+      </div>
+      <div class="ats-kpi-value" data-countup="{{ total_candidates }}">{{ total_candidates }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Shortlisted</div>
+        <span class="ats-kpi-icon"><i class="bi bi-star"></i></span>
+      </div>
+      <div class="ats-kpi-value text-primary" data-countup="{{ shortlisted_count }}">{{ shortlisted_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Interviews</div>
+        <span class="ats-kpi-icon" style="background-color: #CCFBF1; color: #0F766E;"><i class="bi bi-calendar-check"></i></span>
+      </div>
+      <div class="ats-kpi-value" style="color: #0D9488;" data-countup="{{ interviews_count }}">{{ interviews_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Hired · Avg ATS</div>
+        <span class="ats-kpi-icon" style="background-color: #DCFCE7; color: #15803D;"><i class="bi bi-award"></i></span>
+      </div>
+      <div class="ats-kpi-value">
+        <span data-countup="{{ hired_count }}">{{ hired_count }}</span>
+        <span class="fs-6 text-muted fw-normal">· <span data-countup="{{ avg_ats_score }}">{{ avg_ats_score }}</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small"><i class="bi bi-funnel me-2 text-primary"></i>Application Pipeline</span>
+      </div>
+      <div class="ats-card-body">
+        <div style="height: 240px;">
+          <canvas id="pipelineChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small"><i class="bi bi-graph-up me-2 text-primary"></i>Monthly Application Statistics</span>
+      </div>
+      <div class="ats-card-body">
+        <div style="height: 240px;">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small"><i class="bi bi-briefcase me-2 text-primary"></i>Job-wise Candidate Distribution</span>
+      </div>
+      <div class="ats-card-body">
+        <div style="height: 240px;">
+          <canvas id="jobsChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small"><i class="bi bi-pie-chart me-2 text-primary"></i>ATS Score Distribution</span>
+      </div>
+      <div class="ats-card-body">
+        <div style="height: 240px;">
+          <canvas id="scoresChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tables Row -->
+<div class="row g-3">
+  <div class="col-lg-4 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Top Matching Candidates</span>
+        <a href="{% url 'applications:ranking' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for app in top_candidates %}
+        <a href="{% url 'applications:detail' app.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+          <div class="me-2 text-truncate">
+            <div class="fw-semibold small text-truncate">{{ app.candidate_display_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ app.job.title }}</div>
+          </div>
+          <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+            {{ app.ats_score|floatformat:1 }}
+          </span>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">No candidate applications yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Recent Applications</span>
+        <a href="{% url 'applications:list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for app in recent_applications %}
+        <a href="{% url 'applications:detail' app.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+          <div class="me-2 text-truncate">
+            <div class="fw-semibold small text-truncate">{{ app.candidate_display_name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ app.job.title }} · {{ app.get_status_display }}</div>
+          </div>
+          <span class="text-muted" style="font-size: 0.75rem;">{{ app.applied_at|date:"M d" }}</span>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">No recent applications.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Recent Job Postings</span>
+        <a href="{% url 'jobs:list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for job in recent_jobs %}
+        <a href="{% url 'jobs:detail' job.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+          <div class="me-2 text-truncate">
+            <div class="fw-semibold small text-truncate">{{ job.title }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ job.location }} · {{ job.app_count }} applicants</div>
+          </div>
+          <span class="badge {% if job.status == 'published' %}bg-success-subtle text-success{% elif job.status == 'draft' %}bg-secondary-subtle text-secondary{% else %}bg-danger-subtle text-danger{% endif %}">
+            {{ job.get_status_display }}
+          </span>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">No jobs posted yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const pipelineData = {{ chart_pipeline_json|safe }};
+  const monthlyData = {{ chart_monthly_json|safe }};
+  const jobsData = {{ chart_jobs_json|safe }};
+  const scoresData = {{ chart_scores_json|safe }};
+
+  const commonOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 750, easing: "easeOutQuart" },
+    plugins: { legend: { display: false } }
+  };
+
+  new Chart(document.getElementById("pipelineChart"), {
+    type: "bar",
+    data: {
+      labels: pipelineData.labels,
+      datasets: [{ data: pipelineData.values, backgroundColor: "#2563EB", borderRadius: 6 }]
+    },
+    options: { ...commonOpts, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById("monthlyChart"), {
+    type: "line",
+    data: {
+      labels: monthlyData.labels.length ? monthlyData.labels : ["No Data"],
+      datasets: [{
+        data: monthlyData.values.length ? monthlyData.values : [0],
+        borderColor: "#14B8A6",
+        backgroundColor: "rgba(20, 184, 166, 0.12)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: { ...commonOpts, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById("jobsChart"), {
+    type: "bar",
+    data: {
+      labels: jobsData.labels.length ? jobsData.labels : ["No Jobs"],
+      datasets: [{ data: jobsData.values.length ? jobsData.values : [0], backgroundColor: "#172554", borderRadius: 6 }]
+    },
+    options: { ...commonOpts, indexAxis: "y", scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById("scoresChart"), {
+    type: "doughnut",
+    data: {
+      labels: scoresData.labels,
+      datasets: [{
+        data: scoresData.values,
+        backgroundColor: ["#DC2626", "#F59E0B", "#2563EB", "#16A34A"],
+        borderWidth: 2,
+        borderColor: "#FFFFFF"
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 750, easing: "easeOutQuart" },
+      cutout: "64%",
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+})();
+</script>
+{% endblock %}

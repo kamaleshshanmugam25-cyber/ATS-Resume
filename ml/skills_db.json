@@ -1,0 +1,110 @@
+{
+  "categories": {
+    "Programming Languages": [
+      "Python", "JavaScript", "TypeScript", "Java", "C", "C++", "C#", "Go", "Rust",
+      "Ruby", "PHP", "Swift", "Kotlin", "Scala", "R", "MATLAB", "SQL", "Bash", "PowerShell"
+    ],
+    "Frontend Development": [
+      "HTML5", "CSS3", "React", "Angular", "Vue.js", "Next.js", "Svelte", "Tailwind CSS",
+      "Bootstrap", "jQuery", "Redux", "Webpack", "Vite", "Sass", "GraphQL"
+    ],
+    "Backend Development": [
+      "Django", "Django REST Framework", "Flask", "FastAPI", "Node.js", "Express.js",
+      "Spring Boot", "ASP.NET Core", "Ruby on Rails", "Laravel", "REST API", "Microservices",
+      "Celery", "gRPC"
+    ],
+    "Databases": [
+      "PostgreSQL", "MySQL", "SQLite", "MongoDB", "Redis", "Oracle", "Microsoft SQL Server",
+      "Elasticsearch", "Cassandra", "DynamoDB", "Firebase", "Supabase"
+    ],
+    "Cloud Computing": [
+      "AWS", "Microsoft Azure", "Google Cloud Platform", "AWS Lambda", "EC2", "S3",
+      "Cloudflare", "Heroku", "DigitalOcean", "Serverless"
+    ],
+    "Data Science": [
+      "Pandas", "NumPy", "SciPy", "Matplotlib", "Seaborn", "Plotly", "Data Analysis",
+      "Data Visualization", "Statistics", "ETL", "Apache Spark", "Hadoop", "Tableau", "Power BI"
+    ],
+    "Machine Learning": [
+      "Scikit-learn", "Machine Learning", "XGBoost", "LightGBM", "CatBoost",
+      "Random Forest", "Logistic Regression", "Linear Regression", "SVM",
+      "Feature Engineering", "Model Evaluation", "Cross-Validation", "Joblib"
+    ],
+    "Artificial Intelligence": [
+      "Artificial Intelligence", "Deep Learning", "Natural Language Processing", "NLP",
+      "PyTorch", "TensorFlow", "Keras", "Transformers", "Hugging Face",
+      "Sentence Transformers", "Large Language Models", "Computer Vision", "spaCy",
+      "OpenCV", "RAG", "LangChain"
+    ],
+    "DevOps": [
+      "Docker", "Kubernetes", "CI/CD", "Git", "GitHub Actions", "GitLab CI", "Jenkins",
+      "Terraform", "Ansible", "Linux", "Nginx", "Prometheus", "Grafana"
+    ],
+    "Cybersecurity": [
+      "Cybersecurity", "Network Security", "OWASP", "Penetration Testing", "Ethical Hacking",
+      "SIEM", "Cryptography", "IAM", "OAuth", "JWT", "SSL/TLS", "Vulnerability Assessment"
+    ],
+    "UI/UX Design": [
+      "UI/UX Design", "Figma", "Adobe XD", "Sketch", "Wireframing", "Prototyping",
+      "User Research", "Design Systems", "Accessibility", "Responsive Design"
+    ],
+    "Software Testing": [
+      "pytest", "unittest", "Selenium", "Playwright", "Cypress", "JUnit", "Test Automation",
+      "Unit Testing", "Integration Testing", "Load Testing", "JMeter", "Postman"
+    ]
+  },
+  "aliases": {
+    "js": "JavaScript",
+    "ts": "TypeScript",
+    "py": "Python",
+    "golang": "Go",
+    "c sharp": "C#",
+    "csharp": "C#",
+    "cpp": "C++",
+    "html": "HTML5",
+    "css": "CSS3",
+    "reactjs": "React",
+    "react.js": "React",
+    "vuejs": "Vue.js",
+    "vue": "Vue.js",
+    "nextjs": "Next.js",
+    "next": "Next.js",
+    "nodejs": "Node.js",
+    "node": "Node.js",
+    "expressjs": "Express.js",
+    "express": "Express.js",
+    "drf": "Django REST Framework",
+    "postgre": "PostgreSQL",
+    "postgres": "PostgreSQL",
+    "psql": "PostgreSQL",
+    "mssql": "Microsoft SQL Server",
+    "sql server": "Microsoft SQL Server",
+    "mongo": "MongoDB",
+    "gcp": "Google Cloud Platform",
+    "google cloud": "Google Cloud Platform",
+    "azure": "Microsoft Azure",
+    "amazon web services": "AWS",
+    "ml": "Machine Learning",
+    "ai": "Artificial Intelligence",
+    "dl": "Deep Learning",
+    "llm": "Large Language Models",
+    "llms": "Large Language Models",
+    "cv": "Computer Vision",
+    "sklearn": "Scikit-learn",
+    "scikit learn": "Scikit-learn",
+    "k8s": "Kubernetes",
+    "gh actions": "GitHub Actions",
+    "ui/ux": "UI/UX Design",
+    "ux": "UI/UX Design",
+    "ui": "UI/UX Design",
+    "qa": "Software Testing",
+    "automated testing": "Test Automation",
+    "restful": "REST API",
+    "rest": "REST API",
+    "tailwind": "Tailwind CSS",
+    "bs5": "Bootstrap",
+    "bootstrap 5": "Bootstrap",
+    "powerbi": "Power BI",
+    "tf": "TensorFlow"
+  }
+}

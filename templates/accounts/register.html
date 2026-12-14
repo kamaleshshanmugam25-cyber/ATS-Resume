@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Create Account · TalentPulse ATS{% endblock %}
+
+{% block auth_content %}
+<div class="text-center mb-4">
+  <div class="ats-brand-mark mx-auto mb-3" style="width: 44px; height: 44px; font-size: 1.05rem;">TP</div>
+  <h2 class="h4 fw-bold mb-1">Create your account</h2>
+  <p class="text-muted small mb-0">Choose your workspace role to get started</p>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger small py-2 border-0">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <!-- Interactive Role Selector Cards -->
+  <div class="mb-3">
+    <label class="form-label small fw-semibold d-block">I am joining as a</label>
+    <div class="row g-2">
+      <div class="col-6">
+        <div class="role-option-card active" data-role-pick="recruiter">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-building text-primary"></i>
+            <span class="fw-semibold small">Recruiter</span>
+          </div>
+          <div class="text-muted mt-1" style="font-size: 0.72rem;">Post jobs &amp; rank talent</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="role-option-card" data-role-pick="candidate">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-person-badge text-primary"></i>
+            <span class="fw-semibold small">Candidate</span>
+          </div>
+          <div class="text-muted mt-1" style="font-size: 0.72rem;">Apply &amp; track status</div>
+        </div>
+      </div>
+    </div>
+    <div class="d-none">{{ form.role }}</div>
+  </div>
+
+  <div class="row g-2 mb-3">
+    <div class="col-6">
+      <label class="form-label small fw-semibold">First name</label>
+      {{ form.first_name }}
+      {% if form.first_name.errors %}<div class="text-danger small">{{ form.first_name.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="col-6">
+      <label class="form-label small fw-semibold">Last name</label>
+      {{ form.last_name }}
+      {% if form.last_name.errors %}<div class="text-danger small">{{ form.last_name.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label small fw-semibold">Username</label>
+    {{ form.username }}
+    {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors.0 }}</div>{% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label small fw-semibold">Email address</label>
+    {{ form.email }}
+    {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
+  </div>
+
+  <div class="row g-2 mb-3">
+    <div class="col-6">
+      <label class="form-label small fw-semibold">Company</label>
+      {{ form.company }}
+    </div>
+    <div class="col-6">
+      <label class="form-label small fw-semibold">Phone (optional)</label>
+      {{ form.phone }}
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label small fw-semibold">Password</label>
+    <div class="input-group">
+      {{ form.password1 }}
+      <button type="button" class="btn btn-outline-secondary" data-toggle-password="{{ form.password1.id_for_label }}" aria-label="Toggle password">
+        <i class="bi bi-eye"></i>
+      </button>
+    </div>
+    {% if form.password1.errors %}<div class="text-danger small">{{ form.password1.errors.0 }}</div>{% endif %}
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label small fw-semibold">Confirm password</label>
+    <div class="input-group">
+      {{ form.password2 }}
+      <button type="button" class="btn btn-outline-secondary" data-toggle-password="{{ form.password2.id_for_label }}" aria-label="Toggle password">
+        <i class="bi bi-eye"></i>
+      </button>
+    </div>
+    {% if form.password2.errors %}<div class="text-danger small">{{ form.password2.errors.0 }}</div>{% endif %}
+  </div>
+
+  <button type="submit" class="btn btn-ats-primary w-100 py-2 fw-semibold">Create account</button>
+</form>
+
+<p class="text-center text-muted small mt-4 mb-0">
+  Already have an account? <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-semibold">Sign in</a>
+</p>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const select = document.getElementById("{{ form.role.id_for_label }}");
+  const cards = document.querySelectorAll("[data-role-pick]");
+  function syncCards(val) {
+    cards.forEach(c => c.classList.toggle("active", c.dataset.rolePick === val));
+  }
+  if (select) {
+    syncCards(select.value || "recruiter");
+    cards.forEach(card => {
+      card.addEventListener("click", () => {
+        select.value = card.dataset.rolePick;
+        syncCards(select.value);
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

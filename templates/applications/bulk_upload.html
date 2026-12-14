@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Bulk Resume Upload · TalentPulse ATS{% endblock %}
+{% block page_heading %}HR Bulk Resume Upload{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ats-card">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Upload Batch (Up to {{ max_files }} PDF/DOCX resumes, max {{ max_size_mb }} MB each)</span>
+      </div>
+      <div class="ats-card-body">
+        <form id="bulkUploadForm" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="jobSelect" class="form-label small fw-semibold">Target Job Position</label>
+            <select id="jobSelect" name="job_id" class="form-select" required>
+              <option value="">Select a job...</option>
+              {% for j in recruiter_jobs %}
+              <option value="{{ j.id }}" {% if request.GET.job == j.id|stringformat:"s" %}selected{% endif %}>
+                {{ j.title }} ({{ j.get_status_display }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="dropZone" class="ats-dropzone mb-3">
+            <i class="bi bi-cloud-arrow-up fs-1 text-primary d-block mb-2"></i>
+            <div class="fw-semibold">Drag and drop resumes here</div>
+            <div class="small text-muted mb-2">or click to browse multiple PDF / DOCX files</div>
+            <input type="file" id="fileInput" multiple accept=".pdf,.docx" class="d-none">
+            <button type="button" id="browseBtn" class="btn btn-sm btn-outline-primary">Select Resumes</button>
+          </div>
+
+          <div id="fileSummaryBar" class="d-none justify-content-between align-items-center mb-2 small">
+            <span>Selected files: <strong id="totalFilesCount">0</strong> / {{ max_files }}</span>
+            <button type="button" id="clearAllBtn" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">Clear all</button>
+          </div>
+
+          <div id="fileListContainer" class="list-group mb-3" style="max-height: 260px; overflow-y: auto;"></div>
+
+          <div id="uploadProgressWrapper" class="d-none mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>Uploading files to server...</span>
+              <span id="uploadProgressPct">0%</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="uploadErrorBox" class="alert alert-danger small d-none"></div>
+
+          <button type="submit" id="startBulkBtn" class="btn btn-ats-primary w-100 py-2" disabled>
+            Upload &amp; Analyze Resumes
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ats-card">
+      <div class="ats-card-header"><span class="fw-semibold small">Recent Upload Batches</span></div>
+      <div class="list-group list-group-flush">
+        {% for b in recent_batches %}
+        <a href="{% url 'applications:bulk_detail' b.pk %}" class="list-group-item list-group-item-action">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small text-truncate">{{ b.job.title }}</span>
+            <span class="badge bg-light text-dark border">{{ b.get_status_display }}</span>
+          </div>
+          <div class="text-muted mt-1" style="font-size: 0.75rem;">
+            {{ b.total_files }} files · {{ b.successful_files }} ok · {{ b.duplicate_files }} dup · {{ b.failed_files }} failed
+          </div>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">No bulk uploads yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const maxFiles = {{ max_files }};
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  const browseBtn = document.getElementById("browseBtn");
+  const fileListContainer = document.getElementById("fileListContainer");
+  const fileSummaryBar = document.getElementById("fileSummaryBar");
+  const totalFilesCount = document.getElementById("totalFilesCount");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+  const startBulkBtn = document.getElementById("startBulkBtn");
+  const form = document.getElementById("bulkUploadForm");
+  const jobSelect = document.getElementById("jobSelect");
+  const errorBox = document.getElementById("uploadErrorBox");
+  const progressWrapper = document.getElementById("uploadProgressWrapper");
+  const progressBar = document.getElementById("uploadProgressBar");
+  const progressPct = document.getElementById("uploadProgressPct");
+
+  let selectedFiles = [];
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1048576).toFixed(2) + " MB";
+  }
+
+  function renderFiles() {
+    fileListContainer.innerHTML = "";
+    totalFilesCount.textContent = selectedFiles.length;
+    fileSummaryBar.classList.toggle("d-none", selectedFiles.length === 0);
+    fileSummaryBar.classList.toggle("d-flex", selectedFiles.length > 0);
+    startBulkBtn.disabled = selectedFiles.length === 0 || !jobSelect.value;
+
+    selectedFiles.forEach((file, idx) => {
+      const item = document.createElement("div");
+      item.className = "list-group-item d-flex justify-content-between align-items-center py-2 small";
+      item.innerHTML = `
+        <div class="text-truncate me-2">
+          <span class="fw-medium">${file.name}</span>
+          <span class="text-muted ms-2">${formatBytes(file.size)}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-idx="${idx}">Remove</button>
+      `;
+      item.querySelector("button").addEventListener("click", () => {
+        selectedFiles.splice(idx, 1);
+        renderFiles();
+      });
+      fileListContainer.appendChild(item);
+    });
+  }
+
+  function addFiles(files) {
+    errorBox.classList.add("d-none");
+    for (const f of files) {
+      if (selectedFiles.length >= maxFiles) {
+        errorBox.textContent = `Maximum ${maxFiles} files allowed per batch.`;
+        errorBox.classList.remove("d-none");
+        break;
+      }
+      selectedFiles.push(f);
+    }
+    renderFiles();
+  }
+
+  browseBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+  dropZone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    addFiles(e.dataTransfer.files);
+  });
+
+  clearAllBtn.addEventListener("click", () => { selectedFiles = []; renderFiles(); });
+  jobSelect.addEventListener("change", renderFiles);
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!jobSelect.value || selectedFiles.length === 0) return;
+
+    errorBox.classList.add("d-none");
+    startBulkBtn.disabled = true;
+    progressWrapper.classList.remove("d-none");
+
+    const formData = new FormData();
+    formData.append("job_id", jobSelect.value);
+    selectedFiles.forEach(f => formData.append("resumes", f));
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "{% url 'applications:bulk_upload' %}");
+    xhr.setRequestHeader("X-CSRFToken", window.getCSRFToken());
+
+    xhr.upload.addEventListener("progress", function (ev) {
+      if (ev.lengthComputable) {
+        const pct = Math.round((ev.loaded / ev.total) * 100);
+        progressBar.style.width = pct + "%";
+        progressPct.textContent = pct + "%";
+      }
+    });
+
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const data = JSON.parse(xhr.responseText);
+        window.location.href = data.redirect_url;
+      } else {
+        let msg = "Upload failed.";
+        try { msg = JSON.parse(xhr.responseText).error || msg; } catch (_) {}
+        errorBox.textContent = msg;
+        errorBox.classList.remove("d-none");
+        startBulkBtn.disabled = false;
+      }
+    };
+    xhr.onerror = function () {
+      errorBox.textContent = "Network error during upload.";
+      errorBox.classList.remove("d-none");
+      startBulkBtn.disabled = false;
+    };
+    xhr.send(formData);
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Hiring Pipeline · TalentPulse ATS{% endblock %}
+{% block page_heading %}Hiring Pipeline (Kanban){% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Recruitment Pipeline</h2>
+    <div class="small text-muted">Drag and drop candidate cards between stages to update hiring status.</div>
+  </div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <select name="job" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All jobs</option>
+      {% for j in recruiter_jobs %}
+      <option value="{{ j.id }}" {% if selected_job_id == j.id|stringformat:"s" %}selected{% endif %}>{{ j.title }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="kanban-board">
+  {% for col in columns %}
+  <div class="kanban-column ats-stagger-item" data-stage="{{ col.key }}">
+    <div class="kanban-column-header">
+      <span class="d-flex align-items-center">
+        <span class="kanban-stage-dot" style="background-color: {% if col.key == 'hired' %}#16A34A{% elif col.key == 'rejected' %}#DC2626{% elif col.key == 'interview' %}#14B8A6{% elif col.key == 'offer' %}#8B5CF6{% elif col.key == 'shortlisted' %}#2563EB{% else %}#64748B{% endif %};"></span>
+        {{ col.label }}
+      </span>
+      <span class="badge bg-light text-dark border stage-count">{{ col.items|length }}</span>
+    </div>
+    <div class="kanban-column-body" data-stage="{{ col.key }}">
+      {% for app in col.items %}
+      <div class="kanban-card" draggable="true" data-app-id="{{ app.id }}" data-update-url="{% url 'applications:update_status' app.id %}">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+          <a href="{% url 'applications:detail' app.pk %}" class="fw-semibold small text-dark text-decoration-none">
+            {{ app.candidate_display_name }}
+          </a>
+          <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+            {{ app.ats_score|floatformat:0 }}
+          </span>
+        </div>
+        <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ app.job.title }}</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% for skill in app.matched_skills|slice:":2" %}
+          <span class="skill-chip" style="font-size: 0.68rem;">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  let draggedCard = null;
+
+  document.querySelectorAll(".kanban-card").forEach(card => {
+    card.addEventListener("dragstart", () => {
+      draggedCard = card;
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("dragging");
+      draggedCard = null;
+    });
+  });
+
+  function updateCounts() {
+    document.querySelectorAll(".kanban-column").forEach(col => {
+      const count = col.querySelectorAll(".kanban-card").length;
+      col.querySelector(".stage-count").textContent = count;
+    });
+  }
+
+  document.querySelectorAll(".kanban-column-body").forEach(zone => {
+    zone.addEventListener("dragover", e => {
+      e.preventDefault();
+      zone.classList.add("drag-over");
+    });
+    zone.addEventListener("dragleave", () => {
+      zone.classList.remove("drag-over");
+    });
+    zone.addEventListener("drop", async e => {
+      e.preventDefault();
+      zone.classList.remove("drag-over");
+      if (!draggedCard) return;
+
+      const targetStage = zone.dataset.stage;
+      const oldZone = draggedCard.parentElement;
+      if (oldZone === zone) return;
+
+      if (targetStage === "hired" || targetStage === "rejected") {
+        const label = targetStage.charAt(0).toUpperCase() + targetStage.slice(1);
+        if (!confirm(`Confirm moving this candidate to '${label}'? This will notify the candidate.`)) {
+          return;
+        }
+      }
+
+      const url = draggedCard.dataset.updateUrl;
+      const cardRef = draggedCard;
+      zone.appendChild(cardRef);
+      updateCounts();
+
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": window.getCSRFToken(),
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          body: JSON.stringify({ status: targetStage })
+        });
+        if (!resp.ok) {
+          throw new Error("Stage update failed");
+        }
+      } catch (err) {
+        oldZone.appendChild(cardRef);
+        updateCounts();
+        alert("Could not update candidate stage. Please try again.");
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

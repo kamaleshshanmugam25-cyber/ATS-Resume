@@ -1,0 +1,46 @@
+KAGGLE RESUME DATASET VALIDATION REPORT
+==================================================
+Source: https://huggingface.co/datasets/Divyaamith/Kaggle-Resume/resolve/main/Resume.csv
+Destination: ml/data/raw/Resume.csv
+File exists: True
+File size (bytes): 56,273,235 (53.67 MB)
+Columns (4): ['ID', 'Resume_str', 'Resume_html', 'Category']
+Total records: 2484
+Unique categories: 24
+Missing Resume_str (NaN): 0
+Missing/Blank Resume_str (NaN or empty): 1
+Missing Category (NaN): 0
+
+Category Distribution:
+  - ACCOUNTANT: 118
+  - ADVOCATE: 118
+  - AGRICULTURE: 63
+  - APPAREL: 97
+  - ARTS: 103
+  - AUTOMOBILE: 36
+  - AVIATION: 117
+  - BANKING: 115
+  - BPO: 22
+  - BUSINESS-DEVELOPMENT: 120
+  - CHEF: 118
+  - CONSTRUCTION: 112
+  - CONSULTANT: 115
+  - DESIGNER: 107
+  - DIGITAL-MEDIA: 96
+  - ENGINEERING: 118
+  - FINANCE: 118
+  - FITNESS: 117
+  - HEALTHCARE: 115
+  - HR: 110
+  - INFORMATION-TECHNOLOGY: 120
+  - PUBLIC-RELATIONS: 111
+  - SALES: 116
+  - TEACHER: 102
+
+First 5 Records (truncated text columns for readability):
+      ID                                                                          Resume_str                                 Resume_html Category
+16852973  HR ADMINISTRATOR/MARKETING ASSOCIATE HR ADMINISTRATOR Summary Dedicated Custome... <div class="fontsize fontface vmargins h...       HR
+22323967  HR SPECIALIST, US HR OPERATIONS Summary Versatile media professional with backg... <div class="fontsize fontface vmargins h...       HR
+33176873  HR DIRECTOR Summary Over 20 years experience in recruiting, 15 plus years in Hu... <div class="fontsize fontface vmargins h...       HR
+27018550  HR SPECIALIST Summary Dedicated, Driven, and Dynamic with over 20 years of cust... <div class="fontsize fontface vmargins h...       HR
+17812897  HR MANAGER Skill Highlights HR SKILLS HR Department Startup Three New Organizat... <div class="fontsize fontface vmargins h...       HR

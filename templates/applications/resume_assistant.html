@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}AI Resume Improvement Assistant · TalentPulse ATS{% endblock %}
+{% block page_heading %}AI Resume Improvement Assistant{% endblock %}
+
+{% block content %}
+<form method="get" class="ats-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">Select Resume</label>
+      <select name="resume" class="form-select form-select-sm" required>
+        <option value="">Choose a saved resume...</option>
+        {% for r in resumes %}
+        <option value="{{ r.id }}" {% if selected_resume and selected_resume.id == r.id %}selected{% endif %}>{{ r.name }} ({{ r.file_type }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">Target Job (optional)</label>
+      <select name="job" class="form-select form-select-sm">
+        <option value="">General resume review</option>
+        {% for j in jobs %}
+        <option value="{{ j.id }}" {% if selected_job and selected_job.id == j.id %}selected{% endif %}>{{ j.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-ats-primary btn-sm w-100">Analyze Resume</button>
+    </div>
+  </div>
+</form>
+
+{% if analysis %}
+<div class="alert alert-light border small mb-4">
+  <strong>Fact-Preserving Assistance:</strong> Suggestions are strictly derived from your original resume without fabricating experience, skills, qualifications, or metrics. Your original uploaded file is never overwritten.
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ats-card mb-4 ats-stagger-item">
+      <div class="ats-card-header"><span class="fw-semibold small">10-Category Quality Check</span></div>
+      <div class="list-group list-group-flush small">
+        {% for cat in analysis.categories %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <span class="fw-medium">{{ cat.name }}</span>
+          <span class="text-muted text-end">{{ cat.status }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="ats-card ats-stagger-item">
+      <div class="ats-card-header"><span class="fw-semibold small">Original vs Suggested Improvements</span></div>
+      <div class="list-group list-group-flush">
+        {% for sug in analysis.suggestions %}
+        <div class="list-group-item p-3 small">
+          <div class="badge bg-primary-subtle text-primary mb-2">{{ sug.category }}</div>
+          <div class="text-muted mb-1"><strong>Original Content:</strong></div>
+          <div class="bg-light p-2 rounded mb-2">{{ sug.original }}</div>
+          <div class="text-success mb-1"><strong>Suggested Improvement:</strong></div>
+          <div class="bg-success-subtle p-2 rounded mb-2 sug-text">{{ sug.suggested }}</div>
+          <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ sug.rationale }}</div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success accept-sug-btn" data-original="{{ sug.original|escape }}" data-suggested="{{ sug.suggested|escape }}">Accept into Editor</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="this.closest('.list-group-item').style.opacity='0.45'">Dismiss</button>
+          </div>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">Your resume structure and phrasing look solid!</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ats-card ats-stagger-item">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Editable Improved Resume</span>
+      </div>
+      <div class="ats-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Document Title</label>
+            <input type="text" name="title" value="{{ selected_resume.name }}" class="form-control form-control-sm">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Resume Content (Accept suggestions or edit manually)</label>
+            <textarea id="improvedEditor" name="edited_content" rows="20" class="form-control font-monospace small">{{ analysis.original_text }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-ats-primary">
+            <i class="bi bi-download me-1"></i> Download Improved Resume (.docx)
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="ats-card p-5 text-center text-muted small">
+  Select one of your uploaded resumes above to receive structured, fact-preserving improvement suggestions.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const editor = document.getElementById("improvedEditor");
+  if (!editor) return;
+  document.querySelectorAll(".accept-sug-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const orig = btn.getAttribute("data-original");
+      const sug = btn.getAttribute("data-suggested");
+      if (orig && editor.value.includes(orig)) {
+        editor.value = editor.value.replace(orig, sug);
+      } else {
+        editor.value = sug + "\n\n" + editor.value;
+      }
+      btn.textContent = "Applied";
+      btn.disabled = true;
+    });
+  });
+});
+</script>
+{% endblock %}

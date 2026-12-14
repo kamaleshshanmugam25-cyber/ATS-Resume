@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Compare Candidates · TalentPulse ATS{% endblock %}
+{% block page_heading %}Candidate Comparison{% endblock %}
+
+{% block content %}
+{% if not is_print %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Side-by-Side Candidate Comparison</h2>
+    <div class="small text-muted">Select a job and 2 to 5 candidates to compare skills, AI match scores, and gaps.</div>
+  </div>
+  {% if compared_apps|length >= 2 %}
+  <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-printer me-1"></i> Export / Print PDF
+  </button>
+  {% endif %}
+</div>
+
+<form method="get" class="ats-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">1. Select Job</label>
+      <select name="job" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Choose a job...</option>
+        {% for j in recruiter_jobs %}
+        <option value="{{ j.id }}" {% if selected_job and selected_job.id == j.id %}selected{% endif %}>{{ j.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if job_applications %}
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">2. Select 2 to 5 Candidates</label>
+      <select name="apps" class="form-select form-select-sm" multiple size="4">
+        {% for a in job_applications %}
+        <option value="{{ a.id }}" {% if a.id in selected_app_ids %}selected{% endif %}>
+          {{ a.candidate_display_name }} — ATS {{ a.ats_score|floatformat:1 }} ({{ a.get_status_display }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-ats-primary btn-sm w-100">Compare Selected</button>
+    </div>
+    {% endif %}
+  </div>
+</form>
+{% endif %}
+
+{% if compared_apps|length >= 2 %}
+<div class="alert alert-light border small mb-3">
+  <strong>Decision Support Notice:</strong> Highest metrics are highlighted for visual clarity only. Recruiters remain responsible for evaluating qualitative fit and making final hiring decisions.
+</div>
+
+<div class="ats-card">
+  <div class="table-responsive">
+    <table class="table ats-table align-top">
+      <thead>
+        <tr>
+          <th style="width: 180px;">Criteria</th>
+          {% for app in compared_apps %}
+          <th>
+            <div class="fw-bold text-dark">{{ app.candidate_display_name }}</div>
+            <div class="text-muted fw-normal" style="font-size: 0.72rem;">{{ app.get_status_display }}</div>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fw-semibold">Overall ATS Score</td>
+          {% for app in compared_apps %}
+          <td>
+            <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+              {{ app.ats_score|floatformat:1 }}
+            </span>
+            {% if app.ats_score == max_ats %}<span class="badge bg-primary-subtle text-primary ms-1">Top Score</span>{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Skills Match</td>
+          {% for app in compared_apps %}
+          <td>{{ app.score_breakdown.skills.score|default:0 }}%</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Semantic Match</td>
+          {% for app in compared_apps %}
+          <td>{{ app.score_breakdown.semantic.score|default:0 }}%</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Experience</td>
+          {% for app in compared_apps %}
+          <td>
+            {% if app.extracted_entities.experience_years != None %}{{ app.extracted_entities.experience_years }} yrs{% else %}Uncertain{% endif %}
+            <div class="text-muted" style="font-size: 0.72rem;">Compatibility: {{ app.score_breakdown.experience.score|default:0 }}%</div>
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Education</td>
+          {% for app in compared_apps %}
+          <td>
+            {{ app.extracted_entities.education_levels|join:", "|default:"Uncertain" }}
+            <div class="text-muted" style="font-size: 0.72rem;">Compatibility: {{ app.score_breakdown.education.score|default:0 }}%</div>
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Resume Completeness</td>
+          {% for app in compared_apps %}
+          <td>{{ app.score_breakdown.completeness.score|default:0 }}%</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Matched Skills</td>
+          {% for app in compared_apps %}
+          <td>
+            {% for s in app.matched_skills %}<span class="skill-chip skill-chip-matched">{{ s }}</span>{% empty %}<span class="text-muted small">None</span>{% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Missing Skills</td>
+          {% for app in compared_apps %}
+          <td>
+            {% for s in app.missing_skills %}<span class="skill-chip skill-chip-missing">{{ s }}</span>{% empty %}<span class="text-success small">All matched</span>{% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Certifications</td>
+          {% for app in compared_apps %}
+          <td class="small">{{ app.extracted_entities.certifications|join:", "|default:"None listed" }}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td class="fw-semibold">Actions</td>
+          {% for app in compared_apps %}
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-primary">Full Insights</a>
+              {% if app.status != 'shortlisted' %}
+              <form method="post" action="{% url 'applications:update_status' app.pk %}" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="shortlisted">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-success">Shortlist</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif selected_job %}
+<div class="ats-card p-5 text-center text-muted small">
+  Select at least <strong>2</strong> (and up to 5) candidates above to view the side-by-side comparison.
+</div>
+{% endif %}
+{% endblock %}

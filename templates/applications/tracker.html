@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Application Tracker · TalentPulse ATS{% endblock %}
+{% block page_heading %}Application Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Live Application Progress</h2>
+    <div class="small text-muted">Monitor each stage, interview updates, and shared recruiter feedback.</div>
+  </div>
+  <a href="{% url 'applications:list' %}" class="btn btn-outline-secondary btn-sm">Application History</a>
+</div>
+
+{% for app in applications %}
+<div class="ats-card mb-3 ats-stagger-item">
+  <div class="ats-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <a href="{% url 'applications:detail' app.pk %}" class="fw-bold text-dark text-decoration-none">{{ app.job.title }}</a>
+      <div class="small text-muted">{{ app.job.recruiter.company|default:"Company" }} · Applied {{ app.applied_at|date:"M d, Y" }} · Updated {{ app.updated_at|date:"M d, Y H:i" }}</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-primary-subtle text-primary">{{ app.get_status_display }}</span>
+      <a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-primary">Details</a>
+      {% if app.status not in 'hired,rejected,withdrawn' %}
+      <form method="post" action="{% url 'applications:withdraw' app.pk %}" class="m-0" onsubmit="return confirm('Withdraw this application?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="ats-card-body">
+    <!-- Visual 6-stage Timeline -->
+    <div class="d-flex flex-wrap justify-content-between gap-2 small text-center mb-3">
+      <div class="flex-fill p-2 rounded {% if app.status != 'withdrawn' %}bg-primary-subtle text-primary fw-semibold{% else %}bg-light text-muted{% endif %}">1. Applied</div>
+      <div class="flex-fill p-2 rounded {% if app.status in 'under_review,screening,shortlisted,interview,interview_completed,offer,hired' %}bg-primary-subtle text-primary fw-semibold{% else %}bg-light text-muted{% endif %}">2. Under Review</div>
+      <div class="flex-fill p-2 rounded {% if app.status in 'shortlisted,interview,interview_completed,offer,hired' %}bg-primary-subtle text-primary fw-semibold{% else %}bg-light text-muted{% endif %}">3. Shortlisted</div>
+      <div class="flex-fill p-2 rounded {% if app.status in 'interview,interview_completed,offer,hired' %}bg-primary-subtle text-primary fw-semibold{% else %}bg-light text-muted{% endif %}">4. Interview Scheduled</div>
+      <div class="flex-fill p-2 rounded {% if app.status in 'interview_completed,offer,hired' %}bg-primary-subtle text-primary fw-semibold{% else %}bg-light text-muted{% endif %}">5. Interview Completed</div>
+      <div class="flex-fill p-2 rounded {% if app.status in 'offer,hired' %}bg-success-subtle text-success fw-semibold{% elif app.status == 'rejected' %}bg-danger-subtle text-danger fw-semibold{% elif app.status == 'withdrawn' %}bg-secondary-subtle text-secondary fw-semibold{% else %}bg-light text-muted{% endif %}">6. Final Decision</div>
+    </div>
+
+    {% with iv=app.interviews.first %}
+    {% if iv %}
+    <div class="small bg-light rounded p-2 mb-2">
+      <i class="bi bi-calendar-event text-primary me-1"></i>
+      <strong>Interview:</strong> {{ iv.display_type }} on {{ iv.scheduled_date|date:"M d, Y" }} at {{ iv.start_time|time:"H:i" }} ({{ iv.get_status_display }})
+      · <a href="{% url 'applications:interviews' %}" class="text-decoration-none">Manage</a>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% for n in app.notes.all %}
+    {% if n.is_visible_to_candidate %}
+    <div class="small text-muted border-start border-2 border-primary ps-2 mt-1">
+      <strong>Shared Update ({{ n.created_at|date:"M d" }}):</strong> {{ n.note }}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% empty %}
+<div class="ats-card p-5 text-center">
+  <div class="fw-semibold mb-1">No applications submitted yet</div>
+  <div class="small text-muted mb-3">Browse open positions and submit your resume to track your progress here.</div>
+  <a href="{% url 'jobs:list' %}" class="btn btn-ats-primary btn-sm">Browse Jobs</a>
+</div>
+{% endfor %}
+{% endblock %}

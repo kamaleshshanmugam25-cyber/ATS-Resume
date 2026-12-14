@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Delete Job · TalentPulse ATS{% endblock %}
+{% block page_heading %}Confirm Deletion{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="ats-card p-4">
+      <h2 class="h5 fw-bold mb-2">Delete "{{ object.title }}"?</h2>
+      <p class="small text-muted mb-4">This will permanently delete this job posting and all associated applications.</p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Yes, delete job</button>
+        <a href="{% url 'jobs:detail' object.pk %}" class="btn btn-outline-secondary">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

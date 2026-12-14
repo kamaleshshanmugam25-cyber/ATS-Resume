@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Job Recommendations · TalentPulse ATS{% endblock %}
+{% block page_heading %}Personalized Job Recommendations{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Recommended Roles for You</h2>
+    <div class="small text-muted">Matched using your skills, experience, education, and resume via our ML pipeline.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'jobs:recommendations' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+    </a>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-sm">Update Preferences</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for rec in recommendations %}
+  <div class="col-md-6 ats-stagger-item">
+    <div class="ats-card ats-card-hover h-100 d-flex flex-column">
+      <div class="ats-card-body flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <h3 class="h6 fw-bold mb-1">
+              <a href="{% url 'jobs:detail' rec.job.pk %}" class="text-decoration-none text-dark">{{ rec.job.title }}</a>
+            </h3>
+            <div class="small text-muted">
+              {{ rec.job.recruiter.company|default:"Company" }} · {{ rec.job.location }} · {{ rec.job.min_experience }}+ yrs
+              {% if rec.job.application_deadline %} · Deadline: {{ rec.job.application_deadline|date:"M d, Y" }}{% endif %}
+            </div>
+          </div>
+          <span class="score-pill {% if rec.match_score >= 75 %}score-high{% elif rec.match_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+            {{ rec.match_score|floatformat:0 }}% Match
+          </span>
+        </div>
+
+        <div class="mb-2">
+          {% for skill in rec.job.required_skills|slice:":5" %}
+          <span class="skill-chip {% if skill in rec.matched_skills %}skill-chip-matched{% endif %}">{{ skill }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="bg-light rounded p-2 small mt-2">
+          <div class="fw-semibold mb-1" style="font-size: 0.75rem;">Why recommended:</div>
+          <ul class="mb-0 ps-3 text-muted" style="font-size: 0.78rem;">
+            {% for r in rec.reasons %}
+            <li>{{ r }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="px-3 py-2 border-top bg-light d-flex justify-content-between align-items-center gap-2">
+        <div class="d-flex gap-1">
+          <form method="post" action="{% url 'jobs:toggle_save' rec.job.pk %}" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'jobs:recommendations' %}">
+            <button type="submit" class="btn btn-sm {% if rec.job.id in saved_job_ids %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+              <i class="bi {% if rec.job.id in saved_job_ids %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}"></i>
+            </button>
+          </form>
+          <form method="post" action="{% url 'jobs:hide_recommendation' rec.job.pk %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Hide irrelevant recommendation">
+              <i class="bi bi-eye-slash"></i>
+            </button>
+          </form>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'jobs:detail' rec.job.pk %}" class="btn btn-sm btn-ats-primary">Apply Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="ats-card p-5 text-center">
+      <div class="fw-semibold mb-1">No recommendations available yet</div>
+      <div class="small text-muted mb-3">Upload a resume in your Resume Library or add skills to your Candidate Profile to generate personalized recommendations.</div>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{% url 'applications:resumes' %}" class="btn btn-ats-primary btn-sm">Upload Resume</a>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-sm">Update Profile</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

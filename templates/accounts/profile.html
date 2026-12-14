@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Profile · TalentPulse ATS{% endblock %}
+{% block page_heading %}Account Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if user.is_candidate and completion %}
+  <div class="col-lg-4 order-lg-2">
+    <div class="ats-card ats-stagger-item mb-3">
+      <div class="ats-card-header">
+        <span class="fw-semibold small"><i class="bi bi-check2-circle me-1 text-primary"></i> Profile Completion</span>
+        <span class="badge bg-primary-subtle text-primary fs-6">{{ completion.percentage }}%</span>
+      </div>
+      <div class="ats-card-body">
+        <div class="progress mb-3" style="height: 10px;">
+          <div class="progress-bar bg-primary ats-progress-fill" data-width="{{ completion.percentage }}"></div>
+        </div>
+        <div class="small fw-semibold mb-2">Section Breakdown</div>
+        <ul class="list-group list-group-flush small">
+          {% for sec in completion.sections %}
+          <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+            <span>
+              {% if sec.completed %}
+              <i class="bi bi-check-circle-fill text-success me-1"></i>
+              {% else %}
+              <i class="bi bi-circle text-muted me-1"></i>
+              {% endif %}
+              {{ sec.label }}
+            </span>
+            <span class="text-muted">{{ sec.weight }}%</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% if completion.missing_items %}
+        <div class="alert alert-light border small mt-3 mb-0">
+          <div class="fw-semibold mb-1">Next steps:</div>
+          <ul class="mb-0 ps-3">
+            {% for hint in completion.missing_items %}
+            <li>{{ hint }}</li>
+            {% endfor %}
+          </ul>
+          <a href="{% url 'applications:resumes' %}" class="btn btn-sm btn-outline-primary mt-2 w-100">Manage Resume Library</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{% if user.is_candidate and completion %}col-lg-8 order-lg-1{% else %}col-lg-8 mx-auto{% endif %}">
+    <div class="ats-card ats-stagger-item">
+      <div class="ats-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Profile Information</h2>
+          <div class="small text-muted">Manage your {{ user.get_role_display|lower }} profile and preferences.</div>
+        </div>
+        <span class="badge bg-primary-subtle text-primary">{{ user.get_role_display }}</span>
+      </div>
+      <div class="ats-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            {% for field in form %}
+            <div class="{% if field.name == 'bio' %}col-12{% else %}col-md-6{% endif %}">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+
+          {% if candidate_form %}
+          <hr class="my-4">
+          <h3 class="h6 fw-bold mb-3">Candidate Career &amp; Skills Profile</h3>
+          <div class="row g-3">
+            {% for field in candidate_form %}
+            {% if field.name == 'no_work_experience' %}
+            <div class="col-12">
+              <div class="form-check">
+                {{ field }}
+                <label class="form-check-label small" for="{{ field.id_for_label }}">
+                  I am a fresher / student without prior full-time work experience
+                </label>
+              </div>
+            </div>
+            {% else %}
+            <div class="{% if field.name in 'summary,certifications_input,projects_input,technical_skills_input,soft_skills_input' %}col-12{% else %}col-md-6{% endif %}">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="mt-4 d-flex justify-content-end">
+            <button type="submit" class="btn btn-ats-primary px-4">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

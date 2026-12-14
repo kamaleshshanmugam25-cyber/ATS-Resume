@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Saved Jobs · TalentPulse ATS{% endblock %}
+{% block page_heading %}Saved Jobs{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Bookmarked Positions</h2>
+    <div class="small text-muted">Review, apply, or manage your saved job opportunities.</div>
+  </div>
+  <a href="{% url 'jobs:list' %}" class="btn btn-outline-primary btn-sm">Browse More Jobs</a>
+</div>
+
+<div class="row g-3">
+  {% for item in saved_jobs %}
+  <div class="col-md-6 col-xl-4 ats-stagger-item">
+    <div class="ats-card ats-card-hover h-100 d-flex flex-column">
+      <div class="ats-card-body flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h3 class="h6 fw-bold mb-0">
+            <a href="{% url 'jobs:detail' item.job.pk %}" class="text-decoration-none text-dark">{{ item.job.title }}</a>
+          </h3>
+          {% if item.job.status != 'published' or item.job.application_deadline and item.job.application_deadline < today %}
+          <span class="badge bg-danger-subtle text-danger">Closed / Expired</span>
+          {% elif item.job.id in applied_job_ids %}
+          <span class="badge bg-primary-subtle text-primary">Applied</span>
+          {% else %}
+          <span class="badge bg-success-subtle text-success">Open</span>
+          {% endif %}
+        </div>
+        <div class="small text-muted mb-2">
+          {{ item.job.recruiter.company|default:"Company" }} · {{ item.job.location }} · {{ item.job.min_experience }}+ yrs
+        </div>
+        <p class="small text-muted mb-3">{{ item.job.description|truncatewords:20 }}</p>
+        <div>
+          {% for skill in item.job.required_skills|slice:":4" %}
+          <span class="skill-chip">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="px-3 py-2 border-top bg-light d-flex justify-content-between align-items-center">
+        <form method="post" action="{% url 'jobs:toggle_save' item.job.pk %}" class="m-0">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'jobs:saved_list' %}">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+        </form>
+        <a href="{% url 'jobs:detail' item.job.pk %}" class="btn btn-sm btn-ats-primary">
+          {% if item.job.id in applied_job_ids %}View Application{% else %}Apply / Details{% endif %}
+        </a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="ats-card p-5 text-center">
+      <div class="fw-semibold mb-1">No saved jobs yet</div>
+      <div class="small text-muted mb-3">Bookmark jobs while browsing to keep track of roles you want to apply to.</div>
+      <a href="{% url 'jobs:list' %}" class="btn btn-ats-primary btn-sm">Browse Jobs</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

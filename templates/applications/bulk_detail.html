@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Batch #{{ batch.id }} · TalentPulse ATS{% endblock %}
+{% block page_heading %}Bulk Processing Status{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-1">Batch #{{ batch.id }} · {{ batch.job.title }}</h2>
+    <div class="small text-muted">
+      Status: <span id="batchStatusBadge" class="badge bg-primary-subtle text-primary">{{ batch.get_status_display }}</span>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'applications:ranking' %}?job={{ batch.job.id }}" class="btn btn-ats-primary btn-sm">View Ranked Candidates</a>
+    <a href="{% url 'applications:bulk_upload' %}" class="btn btn-outline-secondary btn-sm">New Batch</a>
+  </div>
+</div>
+
+<!-- Counters -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md">
+    <div class="ats-kpi-card">
+      <div class="ats-kpi-label">Total Uploaded</div>
+      <div id="cntTotal" class="ats-kpi-value">{{ batch.total_files }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="ats-kpi-card">
+      <div class="ats-kpi-label">Processed</div>
+      <div id="cntSuccess" class="ats-kpi-value text-success">{{ batch.successful_files }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="ats-kpi-card">
+      <div class="ats-kpi-label">Duplicate</div>
+      <div id="cntDuplicate" class="ats-kpi-value text-warning">{{ batch.duplicate_files }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="ats-kpi-card">
+      <div class="ats-kpi-label">Failed</div>
+      <div id="cntFailed" class="ats-kpi-value text-danger">{{ batch.failed_files }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-md">
+    <div class="ats-kpi-card">
+      <div class="ats-kpi-label">Remaining</div>
+      <div id="cntRemaining" class="ats-kpi-value">{{ batch.remaining_files }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Processing Progress Bar -->
+<div class="ats-card p-3 mb-4">
+  <div class="d-flex justify-content-between small mb-1">
+    <span class="fw-semibold">Batch Processing Progress</span>
+    <span id="procPctText">0%</span>
+  </div>
+  <div class="progress" style="height: 10px;">
+    <div id="procProgressBar" class="progress-bar bg-primary" style="width: 0%;"></div>
+  </div>
+</div>
+
+<!-- Per-file Table -->
+<div class="ats-card">
+  <div class="table-responsive">
+    <table class="table ats-table">
+      <thead>
+        <tr>
+          <th>Filename</th>
+          <th>Status</th>
+          <th>ATS Score</th>
+          <th>Details</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="itemsTableBody">
+        {% for item in items %}
+        <tr>
+          <td class="fw-medium">{{ item.original_filename }}</td>
+          <td>
+            <span class="badge {% if item.processing_status == 'completed' %}bg-success-subtle text-success{% elif item.processing_status == 'failed' %}bg-danger-subtle text-danger{% elif item.processing_status == 'duplicate' %}bg-warning-subtle text-warning{% else %}bg-secondary-subtle text-secondary{% endif %}">
+              {{ item.get_processing_status_display }}
+            </span>
+          </td>
+          <td>
+            {% if item.application %}
+            <span class="score-pill {% if item.application.ats_score >= 75 %}score-high{% elif item.application.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+              {{ item.application.ats_score|floatformat:1 }}
+            </span>
+            {% else %}
+            <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ item.error_message|default:"Processed successfully" }}</td>
+          <td class="text-end">
+            {% if item.application %}
+            <a href="{% url 'applications:detail' item.application.pk %}" class="btn btn-sm btn-outline-primary">Analysis</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const statusUrl = "{% url 'applications:bulk_status_api' batch.id %}";
+  let timer = null;
+
+  function badgeClass(status) {
+    if (status === "completed") return "bg-success-subtle text-success";
+    if (status === "failed") return "bg-danger-subtle text-danger";
+    if (status === "duplicate") return "bg-warning-subtle text-warning";
+    return "bg-secondary-subtle text-secondary";
+  }
+
+  function scoreClass(score) {
+    if (score >= 75) return "score-high";
+    if (score >= 50) return "score-medium";
+    return "score-low";
+  }
+
+  async function poll() {
+    try {
+      const resp = await fetch(statusUrl);
+      if (!resp.ok) return;
+      const data = await resp.json();
+
+      document.getElementById("batchStatusBadge").textContent = data.status_display;
+      document.getElementById("cntTotal").textContent = data.total_files;
+      document.getElementById("cntSuccess").textContent = data.successful_files;
+      document.getElementById("cntDuplicate").textContent = data.duplicate_files;
+      document.getElementById("cntFailed").textContent = data.failed_files;
+      document.getElementById("cntRemaining").textContent = data.remaining_files;
+
+      const pct = data.total_files > 0 ? Math.round((data.processed_count / data.total_files) * 100) : 100;
+      document.getElementById("procProgressBar").style.width = pct + "%";
+      document.getElementById("procPctText").textContent = pct + "%";
+
+      const tbody = document.getElementById("itemsTableBody");
+      tbody.innerHTML = data.items.map(item => `
+        <tr>
+          <td class="fw-medium">${item.filename}</td>
+          <td><span class="badge ${badgeClass(item.status)}">${item.status_display}</span></td>
+          <td>${item.ats_score !== null ? `<span class="score-pill ${scoreClass(item.ats_score)}">${item.ats_score.toFixed(1)}</span>` : '<span class="text-muted">-</span>'}</td>
+          <td class="small text-muted">${item.error_message || "Processed successfully"}</td>
+          <td class="text-end">${item.application_id ? `<a href="/applications/${item.application_id}/" class="btn btn-sm btn-outline-primary">Analysis</a>` : ""}</td>
+        </tr>
+      `).join("");
+
+      if (data.status !== "pending" && data.status !== "processing") {
+        clearInterval(timer);
+      }
+    } catch (e) {}
+  }
+
+  const initialStatus = "{{ batch.status }}";
+  if (initialStatus === "pending" || initialStatus === "processing") {
+    poll();
+    timer = setInterval(poll, 1500);
+  } else {
+    const total = {{ batch.total_files }};
+    const proc = {{ batch.processed_count }};
+    const pct = total > 0 ? Math.round((proc / total) * 100) : 100;
+    document.getElementById("procProgressBar").style.width = pct + "%";
+    document.getElementById("procPctText").textContent = pct + "%";
+  }
+})();
+</script>
+{% endblock %}

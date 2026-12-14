@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+db.sqlite3
+.env
+media/
+staticfiles/
+.pytest_cache/
+*.log
+.DS_Store
+
+# Large ML datasets
+ml/data/raw/*.csv
+ml/data/processed/*.csv

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} · TalentPulse ATS{% endblock %}
+{% block page_heading %}Job Details{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ats-card mb-4">
+      <div class="ats-card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h2 class="h4 fw-bold mb-1">{{ job.title }}</h2>
+            <div class="small text-muted">
+              {{ job.recruiter.company|default:job.recruiter.full_name }} · {{ job.location }} · {{ job.get_employment_type_display }}
+            </div>
+          </div>
+          <span class="badge {% if job.status == 'published' %}bg-success-subtle text-success{% elif job.status == 'draft' %}bg-secondary-subtle text-secondary{% else %}bg-danger-subtle text-danger{% endif %} fs-6">
+            {{ job.get_status_display }}
+          </span>
+        </div>
+
+        <div class="row g-3 py-3 border-top border-bottom mb-3 small">
+          <div class="col-sm-4">
+            <div class="text-muted">Minimum Experience</div>
+            <div class="fw-semibold">{{ job.min_experience }} years</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Education</div>
+            <div class="fw-semibold">{{ job.required_education|default:"Not specified" }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Salary Range</div>
+            <div class="fw-semibold">{{ job.salary_range|default:"Competitive" }}</div>
+          </div>
+        </div>
+
+        <h3 class="h6 fw-semibold">Job Description</h3>
+        <div class="small text-dark mb-4" style="white-space: pre-line;">{{ job.description }}</div>
+
+        <h3 class="h6 fw-semibold">Required Skills</h3>
+        <div>
+          {% for skill in job.required_skills %}
+          <span class="skill-chip">{{ skill }}</span>
+          {% empty %}
+          <span class="small text-muted">No specific skills listed.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% if user.is_recruiter %}
+    <div class="ats-card">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Top Applicants for this Role</span>
+        <a href="{% url 'applications:ranking' %}?job={{ job.pk }}" class="small text-decoration-none">Open full ranking</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table ats-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>ATS Score</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in recent_applicants %}
+            <tr>
+              <td class="fw-semibold">{{ app.candidate_display_name }}</td>
+              <td>
+                <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+                  {{ app.ats_score|floatformat:1 }}
+                </span>
+              </td>
+              <td class="small text-muted">{{ app.predicted_category|truncatechars:28 }}</td>
+              <td><span class="badge bg-light text-dark border">{{ app.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-primary">Analyze</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No applications yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    {% if user.is_recruiter %}
+    <div class="ats-card mb-3">
+      <div class="ats-card-header"><span class="fw-semibold small">Recruiter Actions</span></div>
+      <div class="ats-card-body d-grid gap-2">
+        <a href="{% url 'jobs:edit' job.pk %}" class="btn btn-outline-primary btn-sm">Edit Job</a>
+        <a href="{% url 'applications:bulk_upload' %}?job={{ job.pk }}" class="btn btn-ats-primary btn-sm">Bulk Upload Resumes</a>
+        <form method="post" action="{% url 'jobs:toggle_status' job.pk %}" class="d-grid gap-2">
+          {% csrf_token %}
+          {% if job.status != 'published' %}
+          <button type="submit" name="status" value="published" class="btn btn-success btn-sm">Publish Job</button>
+          {% endif %}
+          {% if job.status != 'closed' %}
+          <button type="submit" name="status" value="closed" class="btn btn-outline-warning btn-sm">Close Job</button>
+          {% endif %}
+        </form>
+        <a href="{% url 'jobs:delete' job.pk %}" class="btn btn-outline-danger btn-sm">Delete Job</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="ats-card mb-3">
+      <div class="ats-card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold small">Apply for this Position</span>
+        <form method="post" action="{% url 'jobs:toggle_save' job.pk %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm {% if is_saved %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+            <i class="bi {% if is_saved %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}"></i>
+            {% if is_saved %}Saved{% else %}Save{% endif %}
+          </button>
+        </form>
+      </div>
+      <div class="ats-card-body">
+        {% if existing_application %}
+        <div class="alert alert-info small mb-3">
+          You have already applied to this position.
+        </div>
+        <a href="{% url 'applications:detail' existing_application.pk %}" class="btn btn-ats-primary w-100 btn-sm mb-2">
+          View My Application ({{ existing_application.ats_score|floatformat:1 }}/100)
+        </a>
+        {% else %}
+        <form method="post" action="{% url 'applications:apply' job.pk %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% if candidate_resumes %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Use Saved Resume (optional)</label>
+            <select name="candidate_resume_id" class="form-select form-select-sm" id="savedResumeSelect">
+              <option value="">-- Upload a new file below --</option>
+              {% for r in candidate_resumes %}
+              <option value="{{ r.id }}" {% if r.is_default %}selected{% endif %}>{{ r.name }} ({{ r.file_type }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Or Upload New Resume (PDF or DOCX, max 5 MB)</label>
+            <input type="file" name="resume" accept=".pdf,.docx" class="form-control form-control-sm">
+          </div>
+          <button type="submit" class="btn btn-ats-primary w-100">Submit Application</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

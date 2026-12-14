@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Candidate Dashboard · TalentPulse ATS{% endblock %}
+{% block page_heading %}Candidate Workspace{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Welcome back, {{ user.full_name }}</h2>
+    <div class="small text-muted">Track your applications, review AI match insights, and discover open roles.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'jobs:recommendations' %}" class="btn btn-ats-primary btn-sm">
+      <i class="bi bi-compass me-1"></i> Job Recommendations
+    </a>
+    <a href="{% url 'applications:resumes' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-file-earmark-richtext me-1"></i> Resume Library
+    </a>
+    <a href="{% url 'applications:tracker' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-signpost-split me-1"></i> Application Tracker
+    </a>
+  </div>
+</div>
+
+{% if profile_completion %}
+<div class="ats-card p-3 mb-4 ats-stagger-item">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+      <span class="fw-semibold small">Profile Completion: {{ profile_completion.percentage }}%</span>
+      <span class="text-muted small ms-2">{% if profile_completion.percentage < 100 %}Complete your profile to improve job recommendations.{% else %}Your profile is complete!{% endif %}</span>
+    </div>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-primary">Complete Profile</a>
+  </div>
+  <div class="progress" style="height: 8px;">
+    <div class="progress-bar bg-primary ats-progress-fill" data-width="{{ profile_completion.percentage }}"></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Applications</div>
+        <span class="ats-kpi-icon"><i class="bi bi-send"></i></span>
+      </div>
+      <div class="ats-kpi-value" data-countup="{{ total_applied }}">{{ total_applied }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Active Processes</div>
+        <span class="ats-kpi-icon"><i class="bi bi-hourglass-split"></i></span>
+      </div>
+      <div class="ats-kpi-value text-primary" data-countup="{{ active_apps_count }}">{{ active_apps_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Interviews</div>
+        <span class="ats-kpi-icon" style="background-color: #CCFBF1; color: #0F766E;"><i class="bi bi-calendar-event"></i></span>
+      </div>
+      <div class="ats-kpi-value" style="color: #0D9488;" data-countup="{{ interview_count }}">{{ interview_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3 ats-stagger-item">
+    <div class="ats-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="ats-kpi-label">Avg ATS Score</div>
+        <span class="ats-kpi-icon" style="background-color: #DCFCE7; color: #15803D;"><i class="bi bi-speedometer2"></i></span>
+      </div>
+      <div class="ats-kpi-value" data-countup="{{ avg_ats_score }}">{{ avg_ats_score }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">My Recent Applications</span>
+        <a href="{% url 'applications:list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for app in recent_applications %}
+        <a href="{% url 'applications:detail' app.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold small">{{ app.job.title }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">Status: {{ app.get_status_display }} · Applied {{ app.applied_at|date:"M d, Y" }}</div>
+          </div>
+          <span class="score-pill {% if app.ats_score >= 75 %}score-high{% elif app.ats_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+            {{ app.ats_score|floatformat:1 }}
+          </span>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">You haven't applied to any jobs yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6 ats-stagger-item">
+    <div class="ats-card h-100">
+      <div class="ats-card-header">
+        <span class="fw-semibold small">Recommended Open Positions</span>
+        <a href="{% url 'jobs:list' %}" class="small text-decoration-none">Browse all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for job in open_jobs %}
+        <a href="{% url 'jobs:detail' job.pk %}" class="list-group-item list-group-item-action">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-semibold small">{{ job.title }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ job.location }} · {{ job.get_employment_type_display }} · {{ job.min_experience }}+ yrs</div>
+            </div>
+            <span class="btn btn-sm btn-outline-primary">View</span>
+          </div>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">No new open positions available right now.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

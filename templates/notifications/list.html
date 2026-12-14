@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Notifications · TalentPulse ATS{% endblock %}
+{% block page_heading %}Notifications{% endblock %}
+
+{% block content %}
+<div class="ats-card">
+  <div class="ats-card-header">
+    <span class="fw-semibold small">All Notifications</span>
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Mark all as read</button>
+    </form>
+  </div>
+  <div class="list-group list-group-flush">
+    {% for notif in notifications %}
+    <div class="list-group-item d-flex justify-content-between align-items-center {% if not notif.is_read %}bg-light{% endif %}">
+      <div>
+        <div class="fw-semibold small">{{ notif.title }}</div>
+        <div class="text-muted small">{{ notif.message }}</div>
+        <div class="text-muted mt-1" style="font-size: 0.72rem;">{{ notif.created_at|date:"M d, Y H:i" }}</div>
+      </div>
+      <div class="d-flex gap-2">
+        {% if notif.link %}
+        <a href="{{ notif.link }}" class="btn btn-sm btn-outline-primary">Open</a>
+        {% endif %}
+        {% if not notif.is_read %}
+        <form method="post" action="{% url 'notifications:mark_read' notif.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-light border">Mark read</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="p-5 text-center text-muted small">You have no notifications.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
